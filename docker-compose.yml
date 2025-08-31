@@ -1,0 +1,127 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: synthetic-postgres
+    environment:
+      POSTGRES_USER: synthetic_user
+      POSTGRES_PASSWORD: synthetic_pass_123
+      POSTGRES_DB: synthetic_ecommerce
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schemas/postgres-schema.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synthetic_user -d synthetic_ecommerce"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - synthetic_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: synthetic-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - synthetic_network
+
+  mongodb:
+    image: mongo:6
+    container_name: synthetic-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: synthetic_ecommerce
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - synthetic_network
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: synthetic-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__GRPC_PORT: 6334
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - synthetic_network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: synthetic-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@synthetic.local
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "8080:80"
+    depends_on:
+      - postgres
+    networks:
+      - synthetic_network
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: synthetic-mongo-express
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongodb:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin123
+    depends_on:
+      - mongodb
+    networks:
+      - synthetic_network
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: synthetic-redis-commander
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    ports:
+      - "8082:8081"
+    depends_on:
+      - redis
+    networks:
+      - synthetic_network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  mongo_data:
+    driver: local
+  qdrant_data:
+    driver: local
+
+networks:
+  synthetic_network:
+    driver: bridge

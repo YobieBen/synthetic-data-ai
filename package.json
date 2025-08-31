@@ -1,0 +1,30 @@
+{
+  "name": "synthetic-data-ai-experiments",
+  "version": "1.0.0",
+  "description": "Synthetic data generation system for AI experiments",
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate-all.js",
+    "seed:postgres": "node scripts/seed-postgres.js",
+    "seed:mongo": "node scripts/seed-mongo.js",
+    "seed:redis": "node scripts/seed-redis.js",
+    "seed:vector": "node scripts/seed-vector.js",
+    "seed:all": "npm run generate && npm run seed:postgres && npm run seed:mongo && npm run seed:redis && npm run seed:vector",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:clean": "docker-compose down -v"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^8.4.1",
+    "pg": "^8.11.3",
+    "mongodb": "^6.3.0",
+    "redis": "^4.6.12",
+    "qdrant-js": "^1.7.0",
+    "uuid": "^9.0.1",
+    "dotenv": "^16.3.1",
+    "csv-writer": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.5"
+  }
+}
